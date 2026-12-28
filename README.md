@@ -1,0 +1,145 @@
+# Peer Study & Tutoring Slot Reservation System
+
+A Flutter, PHP, and MySQL application for university peer-tutoring reservations.
+
+## Features
+
+- Student, tutor, and protected administrator interfaces
+- Cloudflare Turnstile login/registration verification
+- SMTP email verification workflow
+- 24-hour bearer sessions
+- Tutor subject profiles and availability slots
+- Student and tutor overlap prevention
+- Room conflict and room capacity validation
+- Transactional, row-locked final-place reservation handling
+- Reservation history, cancellation, reminders, and admin analytics
+
+## Project layout
+
+- `lib/`: Flutter models, providers, services, screens, and widgets
+- `backend/`: PHP PDO API, middleware, authentication, and scheduling endpoints
+- `database/database.sql`: normalized MySQL schema and seed subjects/rooms
+- `docs/TESTING.md`: test instructions
+
+## Local prerequisites
+
+- Flutter stable and Dart
+- An Android emulator or physical device
+- Online PHP hosting and MySQL for deployed features
+
+PHP and MySQL are not used locally by the default Flutter build. The repository
+does not contain database credentials or API secrets.
+
+## Online MySQL setup
+
+1. Create an empty MySQL database through the hosting control panel.
+2. Create a least-privilege database user.
+3. Import `database/database.sql` with phpMyAdmin or the host SQL console.
+4. Use the database name in the PHP environment configuration.
+
+## PHP hosting setup
+
+1. Upload the contents of `backend/` to a public path such as `https://domain.example/api`.
+2. Copy `backend/.env.example` to `backend/.env`.
+3. Set database, Cloudflare Turnstile, SMTP, and application URL values.
+4. Never commit `.env`.
+5. Add an HTTPS cron job for `utils/process_reminders.php` every minute.
+
+### Initial administrator provisioning
+
+1. Register a normal account, verify its email, and confirm the account is active.
+2. On the PHP host, run the CLI-only script once with that account's email:
+
+   ```sh
+   php backend/scripts/provision_admin.php admin@example.edu
+   ```
+
+3. The script refuses web requests, requires a verified active student, serializes
+   provisioning with a MySQL advisory lock, and refuses to run after an admin exists.
+   Run it from a host shell with access to `backend/.env`; never expose it as a web endpoint.
+
+The reminder processor sends reminder email through configured SMTP. The Flutter
+app also schedules a local Android reminder after receiving reservation data from
+the API.
+
+## CAPTCHA
+
+Create a Cloudflare Turnstile site:
+
+1. Create a widget and add the deployed app's domain.
+2. Put the Turnstile public site key in:
+   `--dart-define=TURNSTILE_SITE_KEY=your-site-key`
+3. Put the secret key in `backend/.env` as `TURNSTILE_SECRET_KEY`.
+4. On mobile, set `--dart-define=TURNSTILE_BASE_URL=https://your-allowed-hostname.example`
+   to a hostname configured for the Turnstile widget. Web uses its actual page hostname.
+5. Registration and login reject missing or failed Turnstile verification.
+
+## Email verification
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+`SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, and `APP_URL` in `backend/.env`.
+Registration creates a random 32-byte verification token hashed in MySQL. The
+token link expires after 24 hours.
+
+## Flutter API configuration
+
+Pass the deployed API URL at run/build time:
+
+```powershell
+flutter run -d <device-id> --dart-define=API_BASE_URL=https://domain.example/api --dart-define=TURNSTILE_SITE_KEY=your-site-key
+```
+
+For a release build:
+
+```powershell
+flutter build apk --release --dart-define=API_BASE_URL=https://domain.example/api --dart-define=TURNSTILE_SITE_KEY=your-site-key
+```
+
+Do not use `localhost` for a physical phone. The API URL must be HTTPS and
+reachable from the phone.
+
+## Android physical-device deployment
+
+1. Enable Developer Options and USB debugging on the phone.
+2. Connect it and approve the computer.
+3. Run `flutter devices`.
+4. Run the command above with the returned device ID.
+5. Grant notification permission on first reservation.
+6. Android battery optimization or manufacturer app restrictions may prevent
+   exact background notifications.
+
+## API endpoints
+
+- `POST auth/register.php`
+- `POST auth/login.php`
+- `GET auth/verify.php?token=...`
+- `POST auth/logout.php`
+- `GET slots/subjects.php`
+- `GET slots/rooms.php`
+- `GET slots/search.php`
+- `GET slots/search.php?time=HH:MM` (shows sessions starting at or after the preferred time)
+- `POST slots/create.php`
+- `PUT/PATCH slots/update.php`
+- `DELETE slots/delete.php?id=...`
+- `POST reservations/create.php`
+- `POST reservations/cancel.php?id=...`
+- `GET reservations/student_history.php`
+- `GET tutors/profile.php`, `POST tutors/profile.php`
+- `GET tutors/slots.php`
+- `GET tutors/bookings.php`
+- `GET students/profile.php`
+- `GET admin/users.php`
+- `GET admin/reservations.php`
+- `POST admin/tutor_permissions.php`
+- `POST admin/complete_reservation.php`
+- `GET admin/analytics.php`
+
+## Testing
+
+See [docs/TESTING.md](docs/TESTING.md). The PHP integration suite requires a
+disposable MySQL database, a running API using that database, and PHP cURL.
+
+## External configuration remaining
+
+Online deployment, Cloudflare keys, SMTP credentials, MySQL credentials, and
+the push/email reminder delivery provider require credentials owned by the user.
