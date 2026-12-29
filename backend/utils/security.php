@@ -16,9 +16,7 @@ function verifyTurnstile(string $token, ?string $remoteIp = null): bool {
         'secret' => $secret,
         'response' => $token,
     ];
-    if ($remoteIp) {
-        $payload['remoteip'] = $remoteIp;
-    }
+   
     $context = stream_context_create([
         'http' => [
             'method' => 'POST',
