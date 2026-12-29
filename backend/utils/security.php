@@ -82,7 +82,21 @@ function sendSmtpEmail(string $email, string $name, string $subject, string $mes
 }
 
 function sendVerificationEmail(string $email, string $name, string $token): bool {
-    $verifyUrl = rtrim((string)envValue('APP_URL', ''), '/') . '/auth/verify.php?token=' . urlencode($token);
+    $appUrl = trim((string)envValue('APP_URL', ''));
+    try {
+        $appUrlParts = parse_url($appUrl);
+    } catch (Throwable $e) {
+        return false;
+    }
+    if (!filter_var($appUrl, FILTER_VALIDATE_URL) ||
+        !is_array($appUrlParts) ||
+        strtolower((string)($appUrlParts['scheme'] ?? '')) !== 'https' ||
+        empty($appUrlParts['host']) ||
+        isset($appUrlParts['query']) ||
+        isset($appUrlParts['fragment'])) {
+        return false;
+    }
+    $verifyUrl = rtrim($appUrl, '/') . '/auth/verify.php?token=' . urlencode($token);
     return sendSmtpEmail(
         $email,
         $name,

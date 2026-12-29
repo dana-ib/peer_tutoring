@@ -76,8 +76,18 @@ Create a Cloudflare Turnstile site:
 
 ## Email verification
 
-Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
-`SMTP_FROM_EMAIL`, `SMTP_FROM_NAME`, and `APP_URL` in `backend/.env`.
+For Gmail SMTP, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`,
+`SMTP_USERNAME` to the Gmail account, and `SMTP_PASSWORD` to that account's
+Google App Password (2-Step Verification must be enabled). Set
+`SMTP_FROM_EMAIL` to the same Gmail address or a configured Gmail alias, and set
+`SMTP_FROM_NAME` to the display name. Keep the App Password only in EthioDeploy
+environment settings or the untracked `backend/.env`.
+
+Set `APP_URL` to the public HTTPS base URL where the PHP API's `auth/` directory
+is deployed, without a trailing path to the verification script. Registration
+builds the link as `${APP_URL}/auth/verify.php?token=...`; delivery fails if the
+URL is missing or is not a valid HTTPS URL.
+
 Registration creates a random 32-byte verification token hashed in MySQL. The
 token link expires after 24 hours.
 
