@@ -45,6 +45,14 @@ does not contain database credentials or API secrets.
 4. Never commit `.env`.
 5. Add an HTTPS cron job for `utils/process_reminders.php` every minute.
 
+## API CORS
+
+The API permits Flutter Web development origins on `http://localhost` with an
+optional valid port. If Flutter Web is deployed on a different origin, set
+`CORS_ALLOWED_ORIGINS` in the backend environment to a comma-separated list of
+exact origins, such as `https://tutoring.example.edu` (no paths or trailing
+slashes). The API does not allow credentialed wildcard origins.
+
 ### Initial administrator provisioning
 
 1. Register a normal account, verify its email, and confirm the account is active.
