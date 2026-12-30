@@ -4,7 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
 import '../../services/api_service.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/responsive_content.dart';
 import '../../widgets/role_switcher.dart';
+import '../../widgets/section_heading.dart';
+import '../../widgets/status_badge.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -240,18 +244,26 @@ class _AdminShellState extends State<AdminShell> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'Registered users',
-              style: Theme.of(context).textTheme.titleLarge,
+            const SectionHeading(
+              title: 'Registered users',
+              subtitle: 'Review account access and role memberships.',
             ),
-            const SizedBox(height: 8),
-            if (_users.isEmpty) const Text('No users'),
+            if (_users.isEmpty)
+              const Card(
+                child: EmptyState(
+                  icon: Icons.people_outline,
+                  title: 'No users to display',
+                  message: 'Registered accounts will appear here.',
+                ),
+              ),
             ..._users.map(
               (user) => Card(
                 child: ListTile(
                   title: Text(user['full_name'].toString()),
                   subtitle: Text(
-                    '${user['email']} • ${(user['roles'] as List?)?.join(', ') ?? user['role']}',
+                    '${user['email']}\nRoles: ${(user['roles'] as List?)?.join(', ') ?? user['role']}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   trailing: Switch(
                     value: user['is_active'].toString() == '1',
@@ -268,16 +280,16 @@ class _AdminShellState extends State<AdminShell> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'Tutor requests',
-              style: Theme.of(context).textTheme.titleLarge,
+            const SectionHeading(
+              title: 'Tutor requests',
+              subtitle: 'Review requests and approve eligible tutors.',
             ),
-            const SizedBox(height: 8),
             if (_tutorRequests.isEmpty)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('No tutor requests found.'),
+              const Card(
+                child: EmptyState(
+                  icon: Icons.school_outlined,
+                  title: 'No tutor requests',
+                  message: 'New applications will appear here for review.',
                 ),
               ),
             ..._tutorRequests.map((tutor) {
@@ -307,10 +319,9 @@ class _AdminShellState extends State<AdminShell> {
                               ],
                             ),
                           ),
-                          Chip(
-                            label: Text(
-                              status[0].toUpperCase() + status.substring(1),
-                            ),
+                          StatusBadge(
+                            label:
+                                status[0].toUpperCase() + status.substring(1),
                           ),
                         ],
                       ),
@@ -360,11 +371,10 @@ class _AdminShellState extends State<AdminShell> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              'All reservations',
-              style: Theme.of(context).textTheme.titleLarge,
+            const SectionHeading(
+              title: 'All reservations',
+              subtitle: 'Search and review scheduled tutoring sessions.',
             ),
-            const SizedBox(height: 8),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -478,11 +488,10 @@ class _AdminShellState extends State<AdminShell> {
               )
             else if (_reservations.isEmpty)
               const Card(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(
-                    child: Text('No reservations match these filters.'),
-                  ),
+                child: EmptyState(
+                  icon: Icons.event_busy_outlined,
+                  title: 'No matching reservations',
+                  message: 'Try changing or clearing the filters.',
                 ),
               )
             else
@@ -498,7 +507,7 @@ class _AdminShellState extends State<AdminShell> {
                     trailing: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Chip(label: Text(item['status'].toString())),
+                        StatusBadge(label: item['status'].toString()),
                         if (_canMarkCompleted(item))
                           IconButton(
                             tooltip: 'Mark session completed',
@@ -519,74 +528,109 @@ class _AdminShellState extends State<AdminShell> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Top helpers', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 300,
-              child: _helpers.isEmpty
-                  ? const Center(child: Text('No completed sessions'))
-                  : BarChart(
-                      BarChartData(
-                        barGroups: _helpers.asMap().entries.map((entry) {
-                          final value =
-                              int.tryParse(
-                                entry.value['completed_sessions'].toString(),
-                              ) ??
-                              0;
-                          return BarChartGroupData(
-                            x: entry.key,
-                            barRods: [
-                              BarChartRodData(
-                                toY: value.toDouble(),
-                                color: const Color(0xFF3157A4),
+            const SectionHeading(
+              title: 'Top helpers',
+              subtitle: 'Tutors ranked by completed sessions.',
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: SizedBox(
+                  height: 300,
+                  child: _helpers.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.bar_chart,
+                          title: 'No completed sessions yet',
+                          message: 'Analytics will appear after sessions are completed.',
+                        )
+                      : BarChart(
+                          BarChartData(
+                            gridData: FlGridData(
+                              drawVerticalLine: false,
+                              getDrawingHorizontalLine: (value) => FlLine(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                                strokeWidth: 1,
                               ),
-                            ],
-                          );
-                        }).toList(),
-                        titlesData: FlTitlesData(
-                          topTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          rightTitles: const AxisTitles(
-                            sideTitles: SideTitles(showTitles: false),
-                          ),
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 56,
-                              interval: 1,
-                              getTitlesWidget: (value, meta) {
-                                final index = value.toInt();
-                                if (index < 0 || index >= _helpers.length) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: SizedBox(
-                                    width: 72,
-                                    child: Text(
-                                      _helpers[index]['full_name'].toString(),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 9),
-                                    ),
+                            ),
+                            barGroups: _helpers.asMap().entries.map((entry) {
+                              final value =
+                                  int.tryParse(
+                                    entry.value['completed_sessions']
+                                        .toString(),
+                                  ) ??
+                                  0;
+                              return BarChartGroupData(
+                                x: entry.key,
+                                barRods: [
+                                  BarChartRodData(
+                                    toY: value.toDouble(),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                    width: 22,
+                                    borderRadius: BorderRadius.circular(7),
                                   ),
-                                );
-                              },
+                                ],
+                              );
+                            }).toList(),
+                            titlesData: FlTitlesData(
+                              topTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
+                              rightTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false),
+                              ),
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 56,
+                                  interval: 1,
+                                  getTitlesWidget: (value, meta) {
+                                    final index = value.toInt();
+                                    if (index < 0 || index >= _helpers.length) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: SizedBox(
+                                        width: 72,
+                                        child: Text(
+                                          _helpers[index]['full_name']
+                                              .toString(),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                ),
+              ),
             ),
             ..._helpers.asMap().entries.map(
-              (entry) => ListTile(
-                dense: true,
-                leading: CircleAvatar(child: Text('${entry.key + 1}')),
-                title: Text(entry.value['full_name'].toString()),
-                trailing: Text(
-                  '${entry.value['completed_sessions']} completed',
+              (entry) => Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                    child: Text('${entry.key + 1}'),
+                  ),
+                  title: Text(entry.value['full_name'].toString()),
+                  trailing: Text(
+                    '${entry.value['completed_sessions']} completed',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                 ),
               ),
             ),
@@ -605,17 +649,19 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_dashboardError != null)
-            MaterialBanner(
-              content: Text(_dashboardError!),
-              actions: [
-                TextButton(onPressed: _load, child: const Text('Retry')),
-              ],
-            ),
-          Expanded(child: pages[_index]),
-        ],
+      body: ResponsiveContent(
+        child: Column(
+          children: [
+            if (_dashboardError != null)
+              MaterialBanner(
+                content: Text(_dashboardError!),
+                actions: [
+                  TextButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              ),
+            Expanded(child: pages[_index]),
+          ],
+        ),
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

@@ -7,6 +7,7 @@ import 'screens/admin/admin_shell.dart';
 import 'screens/student/student_shell.dart';
 import 'screens/tutor/tutor_shell.dart';
 import 'services/notification_service.dart';
+import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,19 +25,7 @@ class PeerTutoringApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Peer Study',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3157A4)),
-          scaffoldBackgroundColor: const Color(0xFFF5F7FB),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
+        theme: AppTheme.light,
         home: const AppHome(),
       ),
     );
@@ -50,20 +39,29 @@ class AppHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AppState>(
       builder: (context, state, _) {
+        late final Widget screen;
         if (!state.initialized) {
-          return const Scaffold(
+          screen = const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
+        } else if (!state.isAuthenticated) {
+          screen = const LoginScreen();
+        } else {
+          screen = switch (state.role) {
+            'admin' => const AdminShell(),
+            'tutor' => const TutorShell(),
+            _ => const StudentShell(),
+          };
         }
-        if (!state.isAuthenticated) return const LoginScreen();
-        switch (state.role) {
-          case 'admin':
-            return const AdminShell();
-          case 'tutor':
-            return const TutorShell();
-          default:
-            return const StudentShell();
-        }
+
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          child: screen,
+        );
       },
     );
   }

@@ -3,7 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
 import '../../services/api_service.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/responsive_content.dart';
 import '../../widgets/role_switcher.dart';
+import '../../widgets/section_heading.dart';
+import '../../widgets/status_badge.dart';
 
 class TutorShell extends StatefulWidget {
   const TutorShell({super.key});
@@ -310,6 +314,10 @@ class _TutorShellState extends State<TutorShell> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const SectionHeading(
+              title: 'Your availability',
+              subtitle: 'Create and manage the sessions students can book.',
+            ),
             FilledButton.icon(
               onPressed: _createSlot,
               icon: const Icon(Icons.add),
@@ -339,36 +347,55 @@ class _TutorShellState extends State<TutorShell> {
                 ),
               )
             else if (_slots.isEmpty)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text('No slots created'),
+              const Card(
+                child: EmptyState(
+                  icon: Icons.event_available_outlined,
+                  title: 'No study slots yet',
+                  message: 'Create an availability slot to get started.',
                 ),
               ),
             ..._slots.map(
               (slot) => Card(
-                child: ListTile(
-                  title: Text(slot['subject'].toString()),
-                  subtitle: Text(
-                    '${slot['slot_date']} • ${slot['start_time']}-${slot['end_time']}\n${slot['room_name']} • ${slot['booked_count']}/${slot['room_capacity']} booked',
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
                   ),
-                  trailing: Wrap(
-                    spacing: 4,
-                    children: [
-                      IconButton(
-                        tooltip: _canEditSlot(slot) ? 'Edit slot' : 'Only future slots without reservations can be edited',
-                        onPressed: _canEditSlot(slot)
-                            ? () => _editSlot(slot)
-                            : null,
-                        icon: const Icon(Icons.edit_outlined),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
+                      child: Icon(
+                        Icons.menu_book_outlined,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
-                      IconButton(
-                        tooltip: 'Cancel slot',
-                        onPressed: () =>
-                            _deleteSlot(int.parse(slot['id'].toString())),
-                        icon: const Icon(Icons.delete_outline),
-                      ),
-                    ],
+                    ),
+                    title: Text(
+                      slot['subject'].toString(),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      '${slot['slot_date']} • ${slot['start_time']}-${slot['end_time']}\n${slot['room_name']} • ${slot['booked_count']}/${slot['room_capacity']} booked',
+                    ),
+                    trailing: Wrap(
+                      spacing: 2,
+                      children: [
+                        IconButton(
+                          tooltip: _canEditSlot(slot) ? 'Edit slot' : 'Only future slots without reservations can be edited',
+                          onPressed: _canEditSlot(slot)
+                              ? () => _editSlot(slot)
+                              : null,
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Cancel slot',
+                          onPressed: () =>
+                              _deleteSlot(int.parse(slot['id'].toString())),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -383,7 +410,7 @@ class _TutorShellState extends State<TutorShell> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
                   SizedBox(
-                    height: 240,
+                    height: 220,
                     child: Center(child: CircularProgressIndicator()),
                   ),
                 ],
@@ -410,24 +437,49 @@ class _TutorShellState extends State<TutorShell> {
                 ],
               )
             : _bookings.isEmpty
-            ? const Center(child: Text('No booked sessions'))
+            ? ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: const [
+                  Card(
+                    child: EmptyState(
+                      icon: Icons.groups_outlined,
+                      title: 'No bookings yet',
+                      message: 'Student reservations for your sessions will appear here.',
+                    ),
+                  ),
+                ],
+              )
             : ListView(
                 padding: const EdgeInsets.all(16),
-                children: _bookings
-                    .map(
-                      (item) => Card(
-                        child: ListTile(
-                          title: Text(item['student_name'].toString()),
-                          subtitle: Text(
-                            '${item['subject']} • ${item['slot_date']} ${item['start_time']}\n${item['room_name']}\n${item['student_email']}',
-                          ),
-                          trailing: Chip(
-                            label: Text(item['status'].toString()),
+                children: [
+                  const SectionHeading(
+                    title: 'Your bookings',
+                    subtitle: 'Review the students reserved for your sessions.',
+                  ),
+                  ..._bookings.map(
+                    (item) => Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .secondaryContainer,
+                          child: Icon(
+                            Icons.person_outline,
+                            color: Theme.of(context).colorScheme.secondary,
                           ),
                         ),
+                        title: Text(
+                          item['student_name'].toString(),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${item['subject']} • ${item['slot_date']} ${item['start_time']}\n${item['room_name']}\n${item['student_email']}',
+                        ),
+                        trailing: StatusBadge(label: item['status'].toString()),
                       ),
-                    )
-                    .toList(),
+                    ),
+                  ),
+                ],
               ),
       ),
     ];
@@ -437,12 +489,13 @@ class _TutorShellState extends State<TutorShell> {
         actions: [
           const RoleSwitcher(),
           IconButton(
+            tooltip: 'Log out',
             onPressed: () => context.read<AppState>().logout(),
             icon: const Icon(Icons.logout),
           ),
         ],
       ),
-      body: pages[_index],
+      body: ResponsiveContent(child: pages[_index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),

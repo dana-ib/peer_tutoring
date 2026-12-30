@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
+import '../../widgets/responsive_content.dart';
 import '../../widgets/role_switcher.dart';
 import 'browse_slots_screen.dart';
 import 'reservations_screen.dart';
@@ -36,7 +37,7 @@ class _StudentShellState extends State<StudentShell> {
           ),
         ],
       ),
-      body: pages[_index],
+      body: ResponsiveContent(child: pages[_index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),

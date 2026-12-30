@@ -51,6 +51,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/build/
+
+# Local deployment metadata
+/.ethiodeploy/
 
 # Widget Preview related
 .widget_preview/
