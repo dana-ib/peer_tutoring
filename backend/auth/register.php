@@ -31,6 +31,7 @@ try {
     $stmt->execute([$userId, hash('sha256', $rawToken)]);
     $pdo->commit();
 } catch (Throwable $e) {
+    error_log('Registration DB error: ' . $e->getMessage());
     if ($pdo->inTransaction()) $pdo->rollBack();
     jsonResponse(500, ['error' => 'Registration could not be completed']);
 }
