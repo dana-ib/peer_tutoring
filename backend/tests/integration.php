@@ -177,10 +177,19 @@ try {
         ]);
         $users[$key] = ['id' => $userId, 'role' => $role];
     }
+    $insertRole = $pdo->prepare('INSERT INTO user_roles(user_id,role) VALUES(?,?)');
+    foreach ($users as $key => $user) {
+        $insertRole->execute([$user['id'], 'student']);
+        if ($key === 'tutor_two') {
+            $insertRole->execute([$user['id'], 'tutor']);
+        } elseif ($key === 'admin') {
+            $insertRole->execute([$user['id'], 'admin']);
+        }
+    }
 
     $insertProfile = $pdo->prepare(
         "INSERT INTO tutor_profiles(user_id,bio,approval_status)
-         VALUES(?,?,'approved')"
+         VALUES(?,?,?)"
     );
     $subjectId = (int)$pdo->query('SELECT id FROM subjects ORDER BY id LIMIT 1')
         ->fetchColumn();
@@ -189,7 +198,11 @@ try {
         'INSERT INTO tutor_subjects(tutor_user_id,subject_id) VALUES(?,?)'
     );
     foreach (['tutor_one', 'tutor_two'] as $key) {
-        $insertProfile->execute([$users[$key]['id'], 'Integration test tutor']);
+        $insertProfile->execute([
+            $users[$key]['id'],
+            'Integration test tutor',
+            $key === 'tutor_one' ? 'pending' : 'approved',
+        ]);
         $insertTutorSubject->execute([$users[$key]['id'], $subjectId]);
     }
 
@@ -212,6 +225,33 @@ try {
         200,
         'accept a valid authenticated session'
     );
+    foreach ([
+        'student_one' => ['student'],
+        'tutor_two' => ['student', 'tutor'],
+        'admin' => ['student', 'admin'],
+    ] as $key => $expectedRoles) {
+        $profile = apiRequest($baseUrl, 'GET', 'students/profile.php', $tokens[$key]);
+        assertStatus($profile, 200, "$key can access student profile");
+        $actualRoles = $profile['json']['user']['roles'] ?? [];
+        sort($actualRoles);
+        $sortedExpectedRoles = $expectedRoles;
+        sort($sortedExpectedRoles);
+        if ($actualRoles !== $sortedExpectedRoles) {
+            throw new RuntimeException("$key profile returned an incorrect roles array.");
+        }
+        echo "PASS: $key profile returns complete roles array\n";
+    }
+    assertStatus(
+        apiRequest(
+            $baseUrl,
+            'POST',
+            'reservations/create.php',
+            $tokens['tutor_two'],
+            ['slot_id' => 0]
+        ),
+        422,
+        'allow Student+Tutor to reach student reservation validation'
+    );
     assertStatus(
         apiRequest($baseUrl, 'GET', 'admin/users.php', $tokens['student_one']),
         403,
@@ -222,6 +262,70 @@ try {
         200,
         'allow administrator access to admin endpoints'
     );
+    assertStatus(
+        apiRequest(
+            $baseUrl,
+            'POST',
+            'admin/tutor_permissions.php',
+            $tokens['student_one'],
+            ['user_id' => $users['tutor_one']['id'], 'approval_status' => 'approved']
+        ),
+        403,
+        'deny students tutor approval permissions'
+    );
+    assertStatus(
+        apiRequest(
+            $baseUrl,
+            'POST',
+            'admin/tutor_permissions.php',
+            $tokens['admin'],
+            ['user_id' => $users['admin']['id'], 'approval_status' => 'approved']
+        ),
+        403,
+        'deny administrators approval of their own tutor request'
+    );
+    $adminProfile = apiRequest(
+        $baseUrl,
+        'GET',
+        'students/profile.php',
+        $tokens['admin']
+    );
+    assertStatus($adminProfile, 200, 'admin remains authenticated after rejected self-approval');
+    $adminProfileRoles = $adminProfile['json']['user']['roles'] ?? [];
+    sort($adminProfileRoles);
+    if ($adminProfileRoles !== ['admin', 'student']) {
+        throw new RuntimeException('Rejected self-approval changed administrator roles.');
+    }
+    echo "PASS: self-approval rejection does not assign Tutor\n";
+    assertStatus(
+        apiRequest(
+            $baseUrl,
+            'POST',
+            'admin/tutor_permissions.php',
+            $tokens['admin'],
+            ['user_id' => $users['tutor_one']['id'], 'approval_status' => 'approved']
+        ),
+        200,
+        'allow admin to approve tutor request'
+    );
+    $roleCheck = $pdo->prepare(
+        "SELECT GROUP_CONCAT(role ORDER BY role)
+         FROM user_roles WHERE user_id=?"
+    );
+    $roleCheck->execute([$users['tutor_one']['id']]);
+    $assignedRoles = explode(',', (string)$roleCheck->fetchColumn());
+    if (!in_array('student', $assignedRoles, true) ||
+        !in_array('tutor', $assignedRoles, true)) {
+        throw new RuntimeException('Tutor approval did not preserve Student membership.');
+    }
+    echo "PASS: tutor approval grants Tutor while preserving Student\n";
+
+    $adminRoles = $pdo->prepare('SELECT COUNT(*) FROM user_roles WHERE user_id=? AND role IN (?,?)');
+    $adminRoles->execute([$users['admin']['id'], 'student', 'admin']);
+    if ((int)$adminRoles->fetchColumn() !== 2) {
+        throw new RuntimeException('Admin fixture must retain Student and Admin memberships.');
+    }
+    echo "PASS: student plus admin role memberships\n";
 
     $dateOne = date('Y-m-d', strtotime('+3 days'));
     $dateTwo = date('Y-m-d', strtotime('+4 days'));

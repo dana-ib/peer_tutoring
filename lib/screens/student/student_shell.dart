@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
+import '../../widgets/role_switcher.dart';
 import 'browse_slots_screen.dart';
 import 'reservations_screen.dart';
 import 'tutor_request_screen.dart';
@@ -27,6 +28,7 @@ class _StudentShellState extends State<StudentShell> {
       appBar: AppBar(
         title: const Text('Peer Study'),
         actions: [
+          const RoleSwitcher(),
           IconButton(
             tooltip: 'Log out',
             onPressed: () => context.read<AppState>().logout(),

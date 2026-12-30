@@ -28,7 +28,7 @@ $pdo = database();
 try {
     $pdo->beginTransaction();
     $tutorId = (int)$user['id'];
-    if ($user['role'] === 'tutor') {
+    if (hasRole($user, 'tutor')) {
         $tutor = $pdo->prepare(
             "SELECT u.is_active,tp.approval_status
              FROM users u

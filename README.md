@@ -5,6 +5,7 @@ A Flutter, PHP, and MySQL application for university peer-tutoring reservations.
 ## Features
 
 - Student, tutor, and protected administrator interfaces
+- Database-backed Student, Tutor, and Admin role memberships with dashboard switching
 - Cloudflare Turnstile login/registration verification
 - SMTP email verification workflow
 - 24-hour bearer sessions
@@ -36,6 +37,26 @@ does not contain database credentials or API secrets.
 2. Create a least-privilege database user.
 3. Import `database/database.sql` with phpMyAdmin or the host SQL console.
 4. Use the database name in the PHP environment configuration.
+
+### Deploying multiple roles to an existing database
+
+The multi-role backend requires the additive migration
+`database/migrations/20261230_add_user_roles.sql`. For an existing installation:
+
+1. Make and verify a database backup.
+2. Upload the migration file and inspect the target database name.
+3. Run the migration manually in phpMyAdmin or the host's MySQL console. It
+   creates `user_roles`, assigns Student to every existing account, and copies
+   legacy Tutor/Admin assignments. It does not drop, recreate, or delete tables
+   or user data, and is safe to rerun.
+4. Confirm each existing user has a Student row and that legacy tutors/admins
+   have their additional row.
+5. Deploy the PHP backend, then deploy the Flutter client. Do not deploy the
+   multi-role backend before applying the migration.
+
+The legacy `users.role` column remains for compatibility and is not an
+authorization source. New permissions must be assigned through protected
+backend operations; users cannot assign roles from Flutter.
 
 ## PHP hosting setup
 

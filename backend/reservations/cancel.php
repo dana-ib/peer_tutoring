@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/middleware/auth.php';
 
-$user = requireRole(['student','tutor','admin']);
+$user = requireRole(['student', 'admin']);
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'DELETE') {
     jsonResponse(405, ['error' => 'Method not allowed']);
 }
@@ -26,7 +26,7 @@ try {
     $stmt->execute([$reservationId]);
     $row = $stmt->fetch();
     if (!$row) jsonResponse(404, ['error' => 'Reservation not found']);
-    if ($user['role'] !== 'admin' && (int)$row['student_user_id'] !== (int)$user['id']) {
+    if (!hasRole($user, 'admin') && (int)$row['student_user_id'] !== (int)$user['id']) {
         jsonResponse(403, ['error' => 'Not your reservation']);
     }
     if ($row['status'] !== 'reserved') {

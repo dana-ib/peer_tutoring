@@ -10,6 +10,7 @@ $rows = database()->query(
      FROM users u
      JOIN availability_slots s ON s.tutor_user_id=u.id
      JOIN reservations r ON r.slot_id=s.id
+     JOIN user_roles ur ON ur.user_id=u.id AND ur.role='tutor'
      WHERE r.status='completed'
      GROUP BY u.id,u.full_name
      HAVING completed_sessions > 0

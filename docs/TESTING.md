@@ -35,3 +35,9 @@ The suite checks bearer authentication, role authorization, tutor overlap
 prevention, room overlap prevention, room capacity, student overlap prevention
 (including parallel overlapping reservation attempts), reservation creation,
 cancellation, and administrator-only completion.
+
+For multi-role coverage, first apply
+`database/migrations/20261230_add_user_roles.sql` to the disposable test
+database. The integration suite then checks Student-only, Student+Tutor, and
+Student+Admin profile role arrays, protected admin access, and that tutor
+approval adds Tutor without removing Student.

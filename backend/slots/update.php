@@ -17,7 +17,8 @@ try {
     $slot->execute([$slotId]);
     $row = $slot->fetch();
     if (!$row) jsonResponse(404, ['error' => 'Slot not found']);
-    if ($user['role'] === 'tutor' && (int)$row['tutor_user_id'] !== (int)$user['id']) {
+    if (hasRole($user, 'tutor') && !hasRole($user, 'admin') &&
+        (int)$row['tutor_user_id'] !== (int)$user['id']) {
         jsonResponse(403, ['error' => 'Not your slot']);
     }
 
@@ -45,12 +46,13 @@ try {
     $slotLock->execute([$slotId]);
     $lockedRow = $slotLock->fetch();
     if (!$lockedRow) jsonResponse(404, ['error' => 'Slot not found']);
-    if ($user['role'] === 'tutor' && (int)$lockedRow['tutor_user_id'] !== (int)$user['id']) {
+    if (hasRole($user, 'tutor') && !hasRole($user, 'admin') &&
+        (int)$lockedRow['tutor_user_id'] !== (int)$user['id']) {
         jsonResponse(403, ['error' => 'Not your slot']);
     }
     $row = $lockedRow;
 
-    if ($user['role'] === 'tutor') {
+    if (hasRole($user, 'tutor') && !hasRole($user, 'admin')) {
         $approval = $pdo->prepare(
             "SELECT u.is_active,tp.approval_status
              FROM users u

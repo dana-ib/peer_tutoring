@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/middleware/auth.php';
 
-$user = requireRole(['student','tutor','admin']);
+$user = requireRole('student');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonResponse(405, ['error' => 'Method not allowed']);
 $data = readJson();
 $slotId = filter_var($data['slot_id'] ?? null, FILTER_VALIDATE_INT);
@@ -21,7 +21,7 @@ try {
 
     $slotStmt = $pdo->prepare(
         "SELECT s.*,r.capacity AS room_capacity,r.is_active AS room_is_active,
-                u.full_name AS tutor_name,u.is_active AS tutor_is_active,u.role AS tutor_role,
+                u.full_name AS tutor_name,u.is_active AS tutor_is_active,
                 tp.approval_status AS tutor_approval_status,
                 sub.name AS subject_name
          FROM availability_slots s
@@ -37,7 +37,7 @@ try {
     if ($slot['status'] !== 'active') jsonResponse(409, ['error' => 'Slot is not active']);
     if (!(bool)$slot['room_is_active']) jsonResponse(409, ['error' => 'Room is inactive']);
     if (!(bool)$slot['tutor_is_active']) jsonResponse(409, ['error' => 'Tutor account is inactive']);
-    if ($slot['tutor_role'] !== 'tutor') {
+    if (!databaseUserHasRole((int)$slot['tutor_user_id'], 'tutor')) {
         jsonResponse(409, ['error' => 'Slot tutor is not authorized']);
     }
     if ($slot['tutor_approval_status'] !== 'approved') {
@@ -57,7 +57,7 @@ try {
     }
 
     $tutorLock = $pdo->prepare(
-        "SELECT u.is_active,u.role,tp.approval_status
+        "SELECT u.is_active,tp.approval_status
          FROM users u
          LEFT JOIN tutor_profiles tp ON tp.user_id=u.id
          WHERE u.id=? FOR UPDATE"
@@ -67,7 +67,8 @@ try {
     if (!$tutorRow || !(bool)$tutorRow['is_active']) {
         jsonResponse(409, ['error' => 'Tutor account is inactive']);
     }
-    if ($tutorRow['role'] !== 'tutor' || $tutorRow['approval_status'] !== 'approved') {
+    if (!databaseUserHasRole((int)$slot['tutor_user_id'], 'tutor') ||
+        $tutorRow['approval_status'] !== 'approved') {
         jsonResponse(409, ['error' => 'Tutor is not approved']);
     }
 

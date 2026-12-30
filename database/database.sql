@@ -16,6 +16,16 @@ CREATE TABLE users (
   INDEX idx_users_role (role)
 ) ENGINE=InnoDB;
 
+CREATE TABLE user_roles (
+  user_id BIGINT UNSIGNED NOT NULL,
+  role ENUM('student','tutor','admin') NOT NULL,
+  assigned_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, role),
+  INDEX idx_user_roles_role_user (role, user_id),
+  CONSTRAINT fk_user_roles_user
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE tutor_profiles (
   user_id BIGINT UNSIGNED PRIMARY KEY,
   bio VARCHAR(500) NULL,

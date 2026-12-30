@@ -26,6 +26,9 @@ try {
     $stmt = $pdo->prepare('INSERT INTO users(full_name,email,password_hash,role,is_verified) VALUES(?,?,?,\'student\',0)');
     $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
     $userId = (int)$pdo->lastInsertId();
+    $pdo->prepare(
+        "INSERT INTO user_roles(user_id,role) VALUES(?,'student')"
+    )->execute([$userId]);
     $rawToken = bin2hex(random_bytes(32));
     $stmt = $pdo->prepare('INSERT INTO email_verification_tokens(user_id,token_hash,expires_at) VALUES(?,?,DATE_ADD(NOW(),INTERVAL 24 HOUR))');
     $stmt->execute([$userId, hash('sha256', $rawToken)]);

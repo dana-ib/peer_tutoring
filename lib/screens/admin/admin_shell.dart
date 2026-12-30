@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
 import '../../services/api_service.dart';
+import '../../widgets/role_switcher.dart';
 
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key});
@@ -249,7 +250,9 @@ class _AdminShellState extends State<AdminShell> {
               (user) => Card(
                 child: ListTile(
                   title: Text(user['full_name'].toString()),
-                  subtitle: Text('${user['email']} • ${user['role']}'),
+                  subtitle: Text(
+                    '${user['email']} • ${(user['roles'] as List?)?.join(', ') ?? user['role']}',
+                  ),
                   trailing: Switch(
                     value: user['is_active'].toString() == '1',
                     onChanged: (_) => _toggleUser(user),
@@ -595,6 +598,7 @@ class _AdminShellState extends State<AdminShell> {
       appBar: AppBar(
         title: const Text('Admin console'),
         actions: [
+          const RoleSwitcher(),
           IconButton(
             onPressed: () => context.read<AppState>().logout(),
             icon: const Icon(Icons.logout),

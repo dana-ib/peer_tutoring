@@ -8,12 +8,14 @@ import '../services/api_service.dart';
 
 class AppState extends ChangeNotifier {
   UserModel? _user;
+  String _activeDashboard = 'student';
   bool initialized = false;
   bool busy = false;
 
   UserModel? get user => _user;
   bool get isAuthenticated => _user != null;
-  String get role => _user?.role ?? 'student';
+  String get role => _user == null ? 'student' : _activeDashboard;
+  List<String> get roles => _user?.roles ?? const ['student'];
 
   Future<void> restoreSession() async {
     final prefs = await SharedPreferences.getInstance();
@@ -21,6 +23,10 @@ class AppState extends ChangeNotifier {
     final userJson = prefs.getString('auth_user');
     if (token != null && userJson != null) {
       _user = UserModel.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+      final savedDashboard = prefs.getString('active_dashboard');
+      _activeDashboard = _user!.roles.contains(savedDashboard)
+          ? savedDashboard!
+          : _defaultDashboard(_user!);
     }
     initialized = true;
     notifyListeners();
@@ -44,13 +50,31 @@ class AppState extends ChangeNotifier {
         },
       );
       _user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+      _activeDashboard = _defaultDashboard(_user!);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', data['token'].toString());
       await prefs.setString('auth_user', jsonEncode(data['user']));
+      await prefs.setString('active_dashboard', _activeDashboard);
     } finally {
       busy = false;
       notifyListeners();
     }
+  }
+
+  String _defaultDashboard(UserModel user) {
+    if (user.roles.contains('admin')) return 'admin';
+    if (user.roles.contains('tutor')) return 'tutor';
+    return 'student';
+  }
+
+  Future<void> switchDashboard(String dashboard) async {
+    final user = _user;
+    if (user == null || !user.roles.contains(dashboard)) return;
+    if (_activeDashboard == dashboard) return;
+    _activeDashboard = dashboard;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_dashboard', dashboard);
   }
 
   Future<bool> register({
@@ -86,6 +110,7 @@ class AppState extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('auth_user');
+    await prefs.remove('active_dashboard');
     _user = null;
     notifyListeners();
   }

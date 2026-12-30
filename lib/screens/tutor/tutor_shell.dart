@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/app_state.dart';
 import '../../services/api_service.dart';
+import '../../widgets/role_switcher.dart';
 
 class TutorShell extends StatefulWidget {
   const TutorShell({super.key});
@@ -434,6 +435,7 @@ class _TutorShellState extends State<TutorShell> {
       appBar: AppBar(
         title: const Text('Tutor workspace'),
         actions: [
+          const RoleSwitcher(),
           IconButton(
             onPressed: () => context.read<AppState>().logout(),
             icon: const Icon(Icons.logout),

@@ -26,15 +26,16 @@ $exitCode = 0;
 try {
     $pdo->beginTransaction();
     $admins = $pdo->query(
-        "SELECT id FROM users WHERE role='admin' LIMIT 1 FOR UPDATE"
+        "SELECT user_id FROM user_roles WHERE role='admin' LIMIT 1 FOR UPDATE"
     )->fetch();
     if ($admins) {
         throw new RuntimeException('An administrator already exists; provisioning is disabled.');
     }
 
     $target = $pdo->prepare(
-        "SELECT id FROM users
-         WHERE email=? AND role='student' AND is_verified=1 AND is_active=1
+        "SELECT u.id FROM users u
+         JOIN user_roles ur ON ur.user_id=u.id AND ur.role='student'
+         WHERE u.email=? AND u.is_verified=1 AND u.is_active=1
          FOR UPDATE"
     );
     $target->execute([strtolower($argv[1])]);
@@ -46,13 +47,13 @@ try {
     }
 
     $update = $pdo->prepare(
-        "UPDATE users SET role='admin'
-         WHERE id=? AND role='student' AND is_verified=1 AND is_active=1"
+        "INSERT IGNORE INTO user_roles(user_id,role) VALUES(?,'admin')"
     );
     $update->execute([$user['id']]);
     if ($update->rowCount() !== 1) {
-        throw new RuntimeException('The account could not be promoted.');
+        throw new RuntimeException('Administrator role could not be assigned.');
     }
+    $pdo->prepare("UPDATE users SET role='admin' WHERE id=?")->execute([$user['id']]);
     $pdo->commit();
     fwrite(STDOUT, "Initial administrator provisioned successfully.\n");
 } catch (Throwable $e) {

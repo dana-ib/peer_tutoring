@@ -9,4 +9,5 @@ jsonResponse(200, ['user' => [
     'full_name' => $user['full_name'],
     'email' => $user['email'],
     'role' => $user['role'],
+    'roles' => $user['roles'],
 ]]);

@@ -10,14 +10,15 @@ $pdo = database();
 $approval = $pdo->prepare("SELECT approval_status FROM tutor_profiles WHERE user_id=?");
 $approval->execute([$user['id']]);
 $approvalStatus = $approval->fetchColumn();
-if ($user['role'] === 'tutor' && $approvalStatus !== 'approved') {
+if (hasRole($user, 'tutor') && !hasRole($user, 'admin') && $approvalStatus !== 'approved') {
     jsonResponse(403, ['error' => 'Tutor approval is required']);
 }
 $stmt = $pdo->prepare('SELECT tutor_user_id FROM availability_slots WHERE id=?');
 $stmt->execute([$slotId]);
 $row = $stmt->fetch();
 if (!$row) jsonResponse(404, ['error' => 'Slot not found']);
-if ($user['role'] === 'tutor' && (int)$row['tutor_user_id'] !== (int)$user['id']) jsonResponse(403, ['error' => 'Not your slot']);
+if (hasRole($user, 'tutor') && !hasRole($user, 'admin') &&
+    (int)$row['tutor_user_id'] !== (int)$user['id']) jsonResponse(403, ['error' => 'Not your slot']);
 $count = $pdo->prepare("SELECT COUNT(*) FROM reservations WHERE slot_id=? AND status='reserved'");
 $count->execute([$slotId]);
 if ((int)$count->fetchColumn() > 0) jsonResponse(409, ['error' => 'Slot with reservations cannot be deleted']);

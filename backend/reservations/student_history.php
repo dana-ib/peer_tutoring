@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/middleware/auth.php';
 
-$user = requireRole(['student','tutor','admin']);
+$user = requireRole('student');
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') jsonResponse(405, ['error' => 'Method not allowed']);
 $status = trim((string)($_GET['status'] ?? ''));
 $sql = "SELECT r.id,r.status,r.reserved_at,s.id AS slot_id,s.slot_date,s.start_time,s.end_time,

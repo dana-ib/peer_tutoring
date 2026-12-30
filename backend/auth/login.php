@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/utils/response.php';
 require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/utils/security.php';
+require_once dirname(__DIR__) . '/middleware/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') jsonResponse(405, ['error' => 'Method not allowed']);
 $data = readJson();
@@ -22,6 +23,11 @@ if (!$user || !password_verify($password, $user['password_hash'])) {
 if (!(bool)$user['is_verified']) jsonResponse(403, ['error' => 'Email address has not been verified']);
 if (!(bool)$user['is_active']) jsonResponse(403, ['error' => 'Account is inactive']);
 
+$user['roles'] = databaseUserRoles((int)$user['id']);
+if (!in_array('student', $user['roles'], true)) {
+    jsonResponse(403, ['error' => 'Account has no assigned application role']);
+}
+$user['role'] = userPrimaryRole($user['roles']);
 $rawToken = bin2hex(random_bytes(32));
 database()->prepare('INSERT INTO session_tokens(user_id,token_hash,expires_at) VALUES(?,?,DATE_ADD(NOW(),INTERVAL 24 HOUR))')
     ->execute([$user['id'], hash('sha256', $rawToken)]);
